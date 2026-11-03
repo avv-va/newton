@@ -288,6 +288,26 @@ class TestViewerGLGetFrame(unittest.TestCase):
         finally:
             viewer.close()
 
+    def test_headless_depth_capture(self):
+        """Verify get_depth returns the top-left-origin depth buffer of the last frame."""
+        viewer = _make_headless_viewer_gl_or_skip(self)
+
+        try:
+            model = _make_box_model(wp.get_device("cpu"))
+            viewer.set_model(model)
+            viewer.set_camera(pos=wp.vec3(0.0, -3.0, 0.0), pitch=0.0, yaw=90.0)
+            viewer.begin_frame(0.0)
+            viewer.log_state(model.state())
+            viewer.end_frame()
+
+            depth = viewer.get_depth()
+            self.assertEqual(depth.shape, (48, 64))
+            self.assertEqual(depth.dtype, np.float32)
+            self.assertGreater(depth[0, 0], 0.99)
+            self.assertLess(depth.min(), 0.999)
+        finally:
+            viewer.close()
+
     def test_headless_capture_main_image_frame(self):
         """Verify get_frame captures a main image rendered headlessly."""
         viewer = _make_headless_viewer_gl_or_skip(self)
