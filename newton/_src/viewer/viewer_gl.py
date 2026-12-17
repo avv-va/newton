@@ -2175,27 +2175,6 @@ class ViewerGL(ViewerBase):
 
         return target_image
 
-    def get_depth(self) -> np.ndarray:
-        """
-        Retrieve the depth buffer of the last rendered frame.
-
-        Returns:
-            np.ndarray: Non-linear OpenGL depth in ``[0, 1]`` with shape
-                ``(height, width)`` and dtype ``float32``. Origin is top-left,
-                matching :meth:`get_frame`.
-        """
-
-        gl = RendererGL.gl
-        w, h = self.renderer._screen_width, self.renderer._screen_height
-
-        assert self.renderer._frame_fbo is not None
-        gl.glBindFramebuffer(gl.GL_FRAMEBUFFER, self.renderer._frame_fbo)
-        depth = np.empty((h, w), dtype=np.float32)
-        gl.glPixelStorei(gl.GL_PACK_ALIGNMENT, 1)
-        gl.glReadPixels(0, 0, w, h, gl.GL_DEPTH_COMPONENT, gl.GL_FLOAT, depth.ctypes.data_as(ctypes.c_void_p))
-        gl.glBindFramebuffer(gl.GL_FRAMEBUFFER, 0)
-        return depth[::-1].copy()
-
     @override
     def is_running(self) -> bool:
         """

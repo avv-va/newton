@@ -234,6 +234,7 @@ def create_closest_hit_function(config: RenderContext.Config, state: RenderConte
                         closest_hit.distance = hit_distance
                         closest_hit.normal = hit_normal
                         closest_hit.shape_index = PARTICLES_SHAPE_ID
+                        closest_hit.face_idx = si  # the particle's index, for its color
 
         return closest_hit
 

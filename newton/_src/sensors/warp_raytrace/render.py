@@ -115,9 +115,11 @@ def create_kernel(
         particles_position: wp.array[wp.vec3f],
         particles_radius: wp.array[wp.float32],
         topology_particle_mask: wp.array[wp.bool],
+        particle_colors: wp.array[wp.vec3f],
         # Triangle Mesh:
         triangle_mesh_id: wp.uint64,
         triangle_mesh_group_roots: wp.array[wp.int32],
+        triangle_colors: wp.array[wp.vec3f],
         # Meshes
         mesh_data: wp.array[MeshData],
         # Gaussians
@@ -257,6 +259,12 @@ def create_kernel(
             albedo_color = wp.vec3f(1.0)
             if closest_hit.shape_index < raytrace.MAX_SHAPE_ID:
                 albedo_color = srgb_to_linear_wp(shape_colors[closest_hit.shape_index])
+            if wp.static(state.has_triangle_colors):
+                if closest_hit.shape_index == raytrace.TRIANGLE_MESH_SHAPE_ID:
+                    albedo_color = srgb_to_linear_wp(triangle_colors[closest_hit.face_idx])
+            if wp.static(state.has_particle_colors):
+                if closest_hit.shape_index == raytrace.PARTICLES_SHAPE_ID:
+                    albedo_color = srgb_to_linear_wp(particle_colors[closest_hit.face_idx])
 
             if wp.static(config.enable_textures) and closest_hit.shape_index < raytrace.MAX_SHAPE_ID:
                 texture_index = shape_texture_ids[closest_hit.shape_index]

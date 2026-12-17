@@ -1551,6 +1551,31 @@ class Utils:
             texture_ids, dtype=wp.int32, device=self.__render_context.device
         )
 
+    def assign_particle_colors(self, colors: Sequence[float] | np.ndarray | None):
+        """Assign display colors to the particles rendered as spheres.
+
+        Particles that belong to a triangle mesh are rendered with
+        :attr:`~newton.Model.tri_color` instead. Without assigned colors,
+        particles render white.
+
+        Args:
+            colors: Display/sRGB RGB in [0, 1], one color for all particles
+                (shape ``(3,)``) or one per particle (shape
+                ``(particle_count, 3)``); ``None`` renders particles white.
+        """
+        if colors is None:
+            self.__render_context.particle_colors = None
+            return
+        particle_count = self.__render_context.particle_count
+        colors = np.asarray(colors, dtype=np.float32)
+        if colors.shape == (3,):
+            colors = np.broadcast_to(colors, (particle_count, 3))
+        if colors.shape != (particle_count, 3):
+            raise ValueError(f"colors must have shape (3,) or ({particle_count}, 3), got {colors.shape}")
+        self.__render_context.particle_colors = wp.array(
+            np.ascontiguousarray(colors), dtype=wp.vec3f, device=self.__render_context.device
+        )
+
     def assign_checkerboard_material_to_all_shapes(self, resolution: int = 64, checker_size: int = 32):
         """Assign a gray checkerboard texture material to all shapes.
 

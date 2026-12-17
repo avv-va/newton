@@ -26,6 +26,8 @@ class RenderContext:
 
         num_gaussians: int = 0
         has_particles: bool = False
+        has_triangle_colors: bool = False
+        has_particle_colors: bool = False
         render_color: bool = False
         render_depth: bool = False
         render_forward_depth: bool = False
@@ -77,6 +79,9 @@ class RenderContext:
         self.texture_data: wp.array[TextureData] | None = None
 
         self.particle_world: wp.array[wp.int32] | None = None
+        self.particle_count: int = 0
+        self.__triangle_colors: wp.array[wp.vec3f] | None = None
+        self.__particle_colors: wp.array[wp.vec3f] | None = None
 
         self.lights_active: wp.array[wp.bool] | None = None
         self.lights_type: wp.array[wp.int32] | None = None
@@ -110,6 +115,9 @@ class RenderContext:
         self.__topology_particle_mask = None
         self.__has_particles = False
         self.state.has_particles = False
+        self.triangle_colors = None
+        self.particle_colors = None
+        self.particle_count = model.particle_count
 
         self.shape_count_total = model.shape_count
         self.shape_world_index = model.shape_world
@@ -142,6 +150,7 @@ class RenderContext:
             if model.tri_indices is not None and model.tri_indices.shape[0]:
                 self.triangle_points = model.particle_q
                 self.triangle_indices = model.tri_indices.flatten()
+                self.triangle_colors = model.tri_color
                 self.particle_world = model.particle_world
                 # Deformable-owned vertices render through the triangle mesh; tet indices catch
                 # interior volume particles that are not referenced by boundary triangles.
@@ -372,9 +381,11 @@ class RenderContext:
                     state.particle_q if has_particles else None,
                     model.particle_radius if has_particles else None,
                     self.__topology_particle_mask if has_particles else None,
+                    self.particle_colors if has_particles else None,
                     # Triangle Mesh
                     self.triangle_mesh.id if self.triangle_mesh is not None else 0,
                     self.triangle_mesh_group_roots,
+                    self.triangle_colors,
                     # Meshes
                     self.mesh_data,
                     # Gaussians
@@ -433,6 +444,26 @@ class RenderContext:
         if self.__triangle_points is None or self.__triangle_points.ptr != triangle_points.ptr:
             self.triangle_mesh = None
         self.__triangle_points = triangle_points
+
+    @property
+    def triangle_colors(self) -> wp.array[wp.vec3f] | None:
+        """Display/sRGB color per triangle of the triangle mesh, or ``None`` to render it white."""
+        return self.__triangle_colors
+
+    @triangle_colors.setter
+    def triangle_colors(self, triangle_colors: wp.array[wp.vec3f] | None):
+        self.__triangle_colors = triangle_colors
+        self.state.has_triangle_colors = triangle_colors is not None
+
+    @property
+    def particle_colors(self) -> wp.array[wp.vec3f] | None:
+        """Display/sRGB color per particle rendered as a sphere, or ``None`` to render them white."""
+        return self.__particle_colors
+
+    @particle_colors.setter
+    def particle_colors(self, particle_colors: wp.array[wp.vec3f] | None):
+        self.__particle_colors = particle_colors
+        self.state.has_particle_colors = particle_colors is not None
 
     @property
     def triangle_indices(self) -> wp.array[wp.int32]:
